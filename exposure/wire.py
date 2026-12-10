@@ -13,4 +13,7 @@ def image_bytes(frame):
         raise ValueError('invalid scan header or length')
     if sealed(frame[:-4]) != frame:
         raise ValueError('scan checksum mismatch')
-    return frame[3:11]
+    image = frame[3:11]
+    if image[-1] & 1:
+        raise ValueError('padding bit must be zero')
+    return image

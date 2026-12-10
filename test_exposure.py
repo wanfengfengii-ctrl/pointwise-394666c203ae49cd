@@ -60,6 +60,31 @@ class Ordinary(unittest.TestCase):
                 self.assertEqual((result.status, result.points, result.total), ('OK', points, sum(points)))
                 self.assertEqual(reader.end().status, 'BAD_FRAME')
 
+    def test_format_violations_with_valid_crc(self):
+        points = (11, 22, 33, 44, 55, 66, 77)
+        good = scan(points, [])
+        prefix = bytearray(good[:-4])
+        bad_magic = bytearray(prefix)
+        bad_magic[1] ^= 0xFF
+        pad_set = bytearray(prefix)
+        pad_set[10] |= 1
+        invalid = [bytes(bad_magic) + good[-4:], bytes(pad_set) + good[-4:], good + b'\x00']
+        reader = Reader()
+        for packet in invalid:
+            self.assertEqual(deliver(reader, packet).status, 'BAD_FRAME')
+            result = deliver(reader, good)
+            self.assertEqual((result.status, result.points, result.total),
+                             ('OK', points, sum(points)))
+
+    def test_zero_readings_on_fixed_layer(self):
+        # 事故片：七次计数全零而第 0、1 格固定亮。
+        frame = scan([0] * 7, [(0, 1), (1, 1)])
+        control = scan([3, 0, 0, 0, 0, 0, 0], [])
+        self.assertNotEqual(frame, control)
+        receipt = deliver(Reader(), frame, [6])
+        self.assertEqual((receipt.status, receipt.points, receipt.total),
+                         ('OK', (0,) * 7, 0))
+
 
 def configurations():
     yield ()

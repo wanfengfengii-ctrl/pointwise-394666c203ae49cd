@@ -12,4 +12,4 @@ class ScanHead:
 
 if __name__ == '__main__':
     import sys
-    sys.stdout.buffer.write(ScanHead().scan(sys.stdin.buffer.read(9)))
+    sys.stdout.buffer.write(ScanHead().scan(sys.stdin.buffer.read(8)))
